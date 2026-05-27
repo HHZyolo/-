@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>智能调度 Agent 架构图</title>
+  <style>
+    :root {
+      --page: #f7f4ef;
+      --panel: #fffdf8;
+      --line: #ded7c9;
+      --muted: #8a8173;
+      --text: #2a2825;
+      --soft: #f3efe7;
+      --blue-bg: #ecf4ff;
+      --blue: #2e6bd9;
+      --purple-bg: #f0ecff;
+      --purple: #6b55d9;
+      --green-bg: #eaf8f4;
+      --green: #188269;
+      --orange-bg: #fff4dc;
+      --orange: #b36a00;
+      --red-bg: #fff0ee;
+      --red: #cf5147;
+      --gray-bg: #f2f4f7;
+      --gray: #4f5b6a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Microsoft YaHei", Arial, sans-serif;
+      letter-spacing: 0;
+    }
+
+    .canvas {
+      width: min(1180px, calc(100vw - 48px));
+      margin: 24px auto 40px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 14px;
+      border-bottom: 1px solid #e6dfd3;
+    }
+
+    .brand {
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+    }
+
+    .brand strong {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .brand span,
+    .topbar .note {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .layer {
+      position: relative;
+      margin-top: 20px;
+      padding: 18px 18px 20px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 1px 0 rgba(42, 40, 37, 0.03);
+    }
+
+    .layer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      min-height: 20px;
+    }
+
+    .layer-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .level {
+      display: inline-flex;
+      width: 30px;
+      height: 20px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      background: var(--soft);
+      color: #5f574d;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .layer-desc {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .flow {
+      display: flex;
+      justify-content: center;
+      color: #a79b8c;
+      font-size: 11px;
+      line-height: 1;
+      margin-top: 7px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .cols-5 {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .cols-6 {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.8fr);
+      gap: 12px;
+    }
+
+    .group {
+      padding: 12px;
+      border: 1px dashed #cfc7ba;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.36);
+    }
+
+    .group-title {
+      margin-bottom: 10px;
+      color: #71685d;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .card {
+      min-height: 64px;
+      padding: 12px 14px;
+      border: 1px solid #ccd4df;
+      border-radius: 6px;
+      background: var(--gray-bg);
+      color: var(--gray);
+    }
+
+    .card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      line-height: 1.2;
+      color: inherit;
+    }
+
+    .card span {
+      display: block;
+      color: inherit;
+      opacity: 0.72;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .tagrow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .tag {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid currentColor;
+      font-size: 10px;
+      line-height: 1.2;
+      opacity: 0.82;
+    }
+
+    .blue {
+      border-color: #a7c4f6;
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+
+    .purple {
+      border-color: #c2b7fb;
+      background: var(--purple-bg);
+      color: var(--purple);
+    }
+
+    .green {
+      border-color: #a9ded2;
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .orange {
+      border-color: #f2c977;
+      background: var(--orange-bg);
+      color: var(--orange);
+    }
+
+    .red {
+      border-color: #efb6b0;
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .wide {
+      grid-column: span 2;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    .thin {
+      min-height: 52px;
+      padding: 10px 12px;
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: 1.05fr 1.2fr 1.2fr 1.05fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .arrow-note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 5px;
+      border: 1px dashed #efb6b0;
+      background: #fff7f6;
+      color: var(--red);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 860px) {
+      .canvas {
+        width: min(100vw - 24px, 760px);
+      }
+
+      .cols-3,
+      .cols-4,
+      .cols-5,
+      .cols-6,
+      .pipeline,
+      .split {
+        grid-template-columns: 1fr;
+      }
+
+      .wide {
+        grid-column: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <header class="topbar">
+      <div class="brand">
+        <strong>智能调度 Agent 架构图</strong>
+        <span>多 Agent 协同 · 路况监控 · ETA 重算 · 改线决策 · 客户沟通</span>
+      </div>
+      <div class="note">Architecture Blueprint</div>
+    </header>
+
+    <section class="layer">
+      <div class="layer-header">
+        <div class="layer-title"><span class="level">L1</span> 用户层</div>
+        <div class="layer-desc">面向调度运营、客服与管理人员的决策入口</div>
+      </div>
+      <div class="grid cols-4">
+        <div class="card thin">
+          <strong>决策中心</strong>
+          <span>异常订单、风险等级、处置建议</span>
+        </div>
+        <div class="card thin">
+          <strong>事件流</strong>
+          <span>路况变化、告警、Agent 动作记录</span>
+        </div>
+        <div class="card thin">
+          <strong>评测面板</strong>
+          <span>命中率、改线收益、沟通效果</span>
+        </div>
+        <div class="card thin">
+          <strong>审计与追溯</strong>
+          <span>决策链路、证据、人工干预记录</span>
+        </div>
+      </div>
+    </section>
+    <div class="flow">L2 触发 L1</div>
+
+    <section class="layer">
+      <div class="layer-header">
+        <div class="layer-title"><span class="level">L2</span> 触发层</div>
+        <div class="layer-desc">系统自动触发 + 外部异常接入 + 人工查询</div>
+      </div>
+      <div class="grid cols-3">
+        <div class="card orange thin">
+          <strong>定时器轮询</strong>
+          <span>每 5 分钟扫描在途订单与高风险路线</span>
+        </div>
+        <div class="card orange thin">
+          <strong>告警接入</strong>
+          <span>事故、拥堵、恶劣天气等外部异常</span>
+        </div>
+        <div class="card orange thin">
+          <strong>人工查询</strong>
+          <span>客服 / 调度员发起订单、车辆、路线查询</span>
+        </div>
+      </div>
+    </section>
+    <div class="flow">L3 编排 L2</div>
+
+    <section class="layer">
+      <div class="layer-header">
+        <div class="layer-title"><span class="level">L3</span> Agent 平台层</div>
+        <div class="layer-desc">主控编排与子 Agent 执行，统一工具调用和知识检索</div>
+      </div>
+      <div class="split">
+        <div class="group">
+          <div class="group-title">主控与子 Agent</div>
+          <div class="pipeline">
+            <div class="card purple">
+              <strong>主控 Agent</strong>
+              <span>任务分解、上下文汇总、执行编排、冲突协调</span>
+            </div>
+            <div class="card green">
+              <strong>路况监控 Agent</strong>
+              <span>持续检查路线风险、拥堵、天气与 GPS 偏离</span>
+            </div>
+            <div class="card green">
+              <strong>ETA 重算 Agent</strong>
+              <span>基于实时路况、天气、历史轨迹重新估算到达时间</span>
+            </div>
+            <div class="card green">
+              <strong>改线决策 Agent</strong>
+              <span>比较候选路径，输出改线建议与收益评估</span>
+            </div>
+            <div class="card green">
+              <strong>客户沟通 Agent</strong>
+              <span>生成通知内容，按客户等级选择沟通策略</span>
+            </div>
+            <div class="card green">
+              <strong>异常归因 Agent</strong>
+              <span>追踪异常原因，沉淀案例与复盘材料</span>
+            </div>
+            <div class="card purple wide">
+              <strong>上下文与状态管理</strong>
+              <span>订单状态、车辆位置、路线方案、已执行动作、人工反馈</span>
+            </div>
+            <div class="card red wide">
+              <strong>协同策略</strong>
+              <span>主控分派任务 → 子 Agent 调用工具 / 检索知识 → 返回证据与建议 → 主控合并决策 → Dashboard 展示</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">工具层 TOOLS</div>
+          <div class="grid">
+            <div class="card green thin">
+              <strong>路况 API</strong>
+              <span>高德地图：拥堵、事故、施工、限行</span>
+            </div>
+            <div class="card green thin">
+              <strong>气象 API</strong>
+              <span>和风天气：降雨、极端天气、能见度</span>
+            </div>
+            <div class="card green thin">
+              <strong>TMS 查询</strong>
+              <span>订单、车辆、运力、线路、履约状态</span>
+            </div>
+            <div class="card green thin">
+              <strong>路径规划</strong>
+              <span>OR-Tools：候选路线、约束、成本计算</span>
+            </div>
+            <div class="card green thin">
+              <strong>通知网关</strong>
+              <span>短信、企微、App Push、客服工单</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="flow">L4 支撑 L3</div>
+
+    <section class="layer">
+      <div class="layer-header">
+        <div class="layer-title"><span class="level">L4</span> 编排与知识层</div>
+        <div class="layer-desc">工作流、提示词、规则、知识检索和可观测能力</div>
+      </div>
+      <div class="grid cols-4">
+        <div class="card orange">
+          <strong>Agent 工作流</strong>
+          <span>异常发现、ETA 评估、改线评估、通知闭环</span>
+          <div class="tagrow">
+            <span class="tag">LangGraph</span>
+            <span class="tag">State</span>
+          </div>
+        </div>
+        <div class="card">
+          <strong>Prompt 模板管理</strong>
+          <span>任务说明、证据格式、输出约束、沟通语气</span>
+          <div class="tagrow">
+            <span class="tag">Version</span>
+            <span class="tag">A/B</span>
+          </div>
+        </div>
+        <div class="card blue">
+          <strong>RAG 知识库</strong>
+          <span>调度 SOP、业务规则、历史案例、客服话术、客户分级</span>
+          <div class="tagrow">
+            <span class="tag">VectorDB</span>
+            <span class="tag">Rerank</span>
+          </div>
+        </div>
+        <div class="card red">
+          <strong>可观测与审计</strong>
+          <span>Trace、Token 监控、决策审计、告警</span>
+          <div class="tagrow">
+            <span class="tag">Trace</span>
+            <span class="tag">Alert</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="flow">L5 支撑 L4</div>
+
+    <section class="layer">
+      <div class="layer-header">
+        <div class="layer-title"><span class="level">L5</span> 模型层</div>
+        <div class="layer-desc">大模型推理、小模型预测与结构化决策能力</div>
+      </div>
+      <div class="grid cols-3">
+        <div class="card purple">
+          <strong>智能 LLM</strong>
+          <span>任务理解、归因解释、方案总结、客服话术生成</span>
+        </div>
+        <div class="card purple">
+          <strong>ETA 小模型</strong>
+          <span>结合路况、天气、GPS 历史进行到达时间预测</span>
+        </div>
+        <div class="card purple">
+          <strong>规则 / 优化模型</strong>
+          <span>成本、时效、客户等级、运力约束综合评估</span>
+        </div>
+      </div>
+    </section>
+    <div class="flow">L6 支撑 L5</div>
+
+    <section class="layer">
+      <div class="layer-header">
+        <div class="layer-title"><span class="level">L6</span> 数据与系统层</div>
+        <div class="layer-desc">企业内部数据、外部服务与落库闭环</div>
+      </div>
+      <div class="split">
+        <div class="group">
+          <div class="group-title">业务数据源</div>
+          <div class="grid cols-3">
+            <div class="card blue">
+              <strong>TMS / OMS</strong>
+              <span>订单、车辆、线路、司机、履约状态</span>
+            </div>
+            <div class="card blue">
+              <strong>GPS 历史</strong>
+              <span>车辆轨迹、停靠点、速度、偏离记录</span>
+            </div>
+            <div class="card blue">
+              <strong>调度日志</strong>
+              <span>人工处置记录、通知记录、复盘结论</span>
+            </div>
+            <div class="card blue full">
+              <strong>客户与规则数据</strong>
+              <span>客户分级、履约 SLA、赔付规则、沟通偏好、业务约束</span>
+            </div>
+          </div>
+        </div>
+        <div class="group">
+          <div class="group-title">外部服务与执行通道</div>
+          <div class="grid">
+            <div class="card blue thin">
+              <strong>地图与天气服务</strong>
+              <span>高德路况、和风天气、区域风险</span>
+            </div>
+            <div class="card blue thin">
+              <strong>消息与工单系统</strong>
+              <span>短信、企微、App Push、客服工单</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
